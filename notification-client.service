@@ -1,0 +1,26 @@
+[Unit]
+Description=notification_client - Discord notifications via mako
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# The API key lives in a file readable only by you. It is passed through
+# systemd's credential store; the daemon reads it from NOTIFICATION_CLIENT_KEY_FILE.
+#   mkdir -p ~/.config/notification_client
+#   chmod 700 ~/.config/notification_client
+#   echo "mbk_YOUR_KEY" > ~/.config/notification_client/manybot_key.secret
+#   chmod 600 ~/.config/notification_client/manybot_key.secret
+LoadCredential=manybot_key:%h/.config/notification_client/manybot_key.secret
+Environment=NOTIFICATION_CLIENT_KEY_FILE=%d/manybot_key
+
+# Adjust to where you installed the binary (dotnet publish output).
+# On NixOS, also make sure notify-send / xdg-open are on PATH, e.g.:
+#   Environment=PATH=/run/current-system/sw/bin
+ExecStart=%h/.local/bin/notification_client
+
+# Exit code 0 after a fatal key error is deliberate: do not restart-loop.
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=graphical-session.target

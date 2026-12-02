@@ -1,0 +1,11 @@
+{
+  "base_url": "https://manybot-xi.vercel.app",
+  "guild_id": "1569659209166102559",
+  "poll_interval_secs": 45,
+  "limit": 50,
+  "state_path": "~/.local/state/notification_client/state.json",
+  "history_size": 100,
+  "ignore_bots": true,
+  "storm_threshold": 5,
+  "app_name": "manybot-notify"
+}
