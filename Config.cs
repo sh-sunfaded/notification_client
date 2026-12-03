@@ -24,7 +24,7 @@ public static class Config
             throw new FileNotFoundException($"config file not found: {path}", path);
 
         var json = File.ReadAllText(path);
-        var cfg = JsonSerializer.Deserialize<AppConfig>(json, Json.Options)
+        var cfg = JsonSerializer.Deserialize(json, SourceGenContext.Default.AppConfig)
             ?? throw new JsonException("config is empty or malformed");
 
         cfg = cfg with { StatePath = ExpandPath(cfg.StatePath) };
@@ -60,13 +60,4 @@ public static class Config
         }
         return path;
     }
-}
-
-public static class Json
-{
-    public static readonly JsonSerializerOptions Options = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
-    };
 }

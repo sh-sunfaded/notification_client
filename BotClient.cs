@@ -11,8 +11,6 @@ public sealed class BotApiException(string message) : Exception(message);
 
 public sealed class BotClient : IDisposable
 {
-    private static readonly JsonSerializerOptions JsonOpts = Json.Options;
-
     private readonly HttpClient _http = new();
     private readonly string _guildId;
 
@@ -41,7 +39,7 @@ public sealed class BotClient : IDisposable
         if (!resp.IsSuccessStatusCode)
             throw new BotApiException($"HTTP {(int)resp.StatusCode}: {Truncate(body, 300)}");
 
-        var parsed = JsonSerializer.Deserialize<BotResponse>(body, JsonOpts)
+        var parsed = JsonSerializer.Deserialize(body, SourceGenContext.Default.BotResponse)
             ?? throw new BotApiException("response body is empty");
         return parsed;
     }

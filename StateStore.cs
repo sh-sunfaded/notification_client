@@ -4,15 +4,13 @@ namespace NotificationClient;
 
 public static class StateStore
 {
-    private static readonly JsonSerializerOptions JsonOpts = Json.Options;
-
     public static AppState? Load(string path)
     {
         try
         {
             if (!File.Exists(path)) return null;
             var json = File.ReadAllText(path);
-            return JsonSerializer.Deserialize<AppState>(json, JsonOpts);
+            return JsonSerializer.Deserialize(json, SourceGenContext.Default.AppState);
         }
         catch (Exception ex)
         {
@@ -28,7 +26,7 @@ public static class StateStore
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
         var tmp = path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(state, JsonOpts));
+        File.WriteAllText(tmp, JsonSerializer.Serialize(state, SourceGenContext.Default.AppState));
         File.Move(tmp, path, overwrite: true);
     }
 }

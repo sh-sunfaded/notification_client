@@ -1,0 +1,48 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { rid: linux-x64 }
+          - { rid: linux-arm64 }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish (self-contained single file, trimmed)
+        run: |
+          dotnet publish -c Release --self-contained -r ${{ matrix.rid }} \
+            -p:PublishSingleFile=true \
+            -p:PublishTrimmed=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:EnableCompressionInSingleFile=true \
+            -p:DebugType=none \
+            -o dist
+
+      - name: Package
+        run: |
+          mkdir -p pkg
+          mv dist/notification_client pkg/notification_client-${{ matrix.rid }}
+          install -Dm644 config.example.json pkg/config.example.json
+          install -Dm644 notification-client.service pkg/notification-client.service
+          install -Dm644 README.md pkg/README.md
+          tar -C pkg -czf notification_client-${{ matrix.rid }}.tar.gz .
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: notification_client-*.tar.gz
+          generate_release_notes: true

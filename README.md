@@ -70,6 +70,27 @@ $ journalctl --user -u notification-client -f
 
 ユニットは `LoadCredential` でキーファイルを渡し、`DOTNET_ROOT` を ~/.dotnet に設定済み。`notify-send` / `xdg-open` にはPATHが通っている必要があります(NixOSなら `Environment=PATH=/run/current-system/sw/bin` 等)。
 
+## 配布ビルド(セルフコンテナ)
+
+SDK・ランタイムが無いマシン向けの**単一バイナリ**(トリム+圧縮済み、約14MB):
+
+```console
+$ dotnet publish -c Release --self-contained -r linux-x64 \
+    -p:PublishSingleFile=true \
+    -p:PublishTrimmed=true \
+    -p:IncludeNativeLibrariesForSelfExtract=true \
+    -p:EnableCompressionInSingleFile=true \
+    -p:DebugType=none \
+    -o dist
+$ install -Dm755 dist/notification_client ~/.local/bin/notification_client
+```
+
+- `v*` のタグをpushするとGitHub Actionsが linux-x64 と linux-arm64 をビルドし、Releaseに `notification_client-{rid}.tar.gz` を添付します
+- JSONはソースジェネレータ(`SourceGenContext.cs`)経由にしてあり、トリムしても契約型は生きます
+- **注意1**: glibc系Linux向け。Alpine等のmusl系は `-r linux-musl-x64` で別ビルド
+- **注意2**: NixOSは標準の `ld.so` 経路が無いため、foreignバイナリはnix-ldが無いと起動しません。NixOS自身へはframework-dependent側を使ってください
+- `IncludeNativeLibrariesForSelfExtract` のため、初回起動時にネイティブライブラリを一時ディレクトリへ自己展開します
+
 ## mako側の設定例
 
 ```ini
