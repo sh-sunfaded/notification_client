@@ -13,9 +13,13 @@ After=graphical-session.target
 LoadCredential=manybot_key:%h/.config/notification_client/manybot_key.secret
 Environment=NOTIFICATION_CLIENT_KEY_FILE=%d/manybot_key
 
+# Where the .NET runtime/SDK lives (dotnet-install.sh default is ~/.dotnet).
+# Without DOTNET_ROOT the apphost searches /usr/share/dotnet, which does not
+# exist on NixOS and other non-/usr distributions.
+Environment=DOTNET_ROOT=%h/.dotnet
+Environment=PATH=%h/.dotnet:%h/.local/bin:/run/current-system/sw/bin
+
 # Adjust to where you installed the binary (dotnet publish output).
-# On NixOS, also make sure notify-send / xdg-open are on PATH, e.g.:
-#   Environment=PATH=/run/current-system/sw/bin
 ExecStart=%h/.local/bin/notification_client
 
 # Exit code 0 after a fatal key error is deliberate: do not restart-loop.
