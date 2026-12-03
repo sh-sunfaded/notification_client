@@ -7,7 +7,9 @@ namespace NotificationClient;
 /// Displays notifications by delegating to notify-send (libnotify), which talks to
 /// the org.freedesktop.Notifications daemon (mako). With -A, notify-send blocks until
 /// the notification is closed and prints the chosen action key; "open" launches the
-/// jump_url through the configured browser command.
+/// jump_url through the configured browser command. When notify_timeout_ms > 0, -t
+/// is passed so the notification expires after that many milliseconds; 0 leaves the
+/// lifetime to the notification server (mako default-timeout).
 /// </summary>
 public sealed class Notifier
 {
@@ -80,6 +82,11 @@ public sealed class Notifier
             psi.ArgumentList.Add(_config.AppName);
             psi.ArgumentList.Add("-u");
             psi.ArgumentList.Add("normal");
+            if (_config.NotifyTimeoutMs > 0)
+            {
+                psi.ArgumentList.Add("-t");
+                psi.ArgumentList.Add(_config.NotifyTimeoutMs.ToString());
+            }
             if (!string.IsNullOrEmpty(jumpUrl))
             {
                 psi.ArgumentList.Add("-A");

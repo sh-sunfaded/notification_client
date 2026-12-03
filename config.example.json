@@ -7,5 +7,6 @@
   "history_size": 100,
   "ignore_bots": true,
   "storm_threshold": 5,
-  "app_name": "manybot-notify"
+  "app_name": "manybot-notify",
+  "notify_timeout_ms": 0
 }

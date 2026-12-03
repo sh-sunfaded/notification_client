@@ -39,6 +39,7 @@ jobs:
           install -Dm755 dist/notification_client pkg/notification_client
           install -Dm644 config.example.json pkg/config.example.json
           install -Dm644 notification-client.service pkg/notification-client.service
+          install -Dm755 install.sh pkg/install.sh
           install -Dm644 README.md pkg/README.md
           tar -C pkg -czf notification_client-${{ matrix.rid }}.tar.gz .
 

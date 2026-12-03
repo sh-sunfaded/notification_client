@@ -5,11 +5,32 @@ Discord通知API(manybot)をポーリングして、makoにデスクトップ通
 - **NuGet依存ゼロ**(BCLのみ: `HttpClient` + `System.Text.Json` + `Process`)
 - 通知の表示は `notify-send`(libnotify)に委譲、makoが最終表示
 - カーソル方式(`after` / `next_after`)の差分ポーリング、状態はJSON 1ファイル
+- 設定はCLIで変更可能(`config get/set/list`。型検証付き)
+
+## インストール(配布バイナリ + install.sh)
+
+セルフコンテナ版はSDK・ランタイム不要の単一バイナリ(約14MB)です。tar.gzを展開して中の `install.sh` を実行します:
+
+```console
+$ tar -xzf notification_client-linux-x64.tar.gz
+$ ./install.sh
+```
+
+`install.sh` はこの順で資産を探します: ①スクリプトと同じ場所にある展開済みファイル ②引数に渡したtar.gz ③GitHub Releasesからのダウンロード(要repo公開 or `GITHUB_TOKEN` 環境変数)。
+
+やってくれること: arch自動判別(x86_64/arm64、muslは拒否)、バイナリ設置(`~/.local/opt/notification_client`)、config雛形の複製、systemd user unitの設置、依存検査(notify-send不在ならディストロ別のlibnotify導入ヒント、通知デーモン検知)。**makoのconfigには触れません**(criteria例は標準出力に表示するだけ)。
+
+オプション:
+
+- `--prefix DIR` … 既定 `~/.local` 以外への設置
+- `--no-systemd` … systemd unitの設置をスキップ(WMのautostartで起動する場合)
+- `--repo OWNER/NAME` `--tag vX.Y.Z` … ダウンロード元の指定
 
 ## 必要なもの
 
-- .NET 10 ランタイム(framework-dependent で動作)
-- `notify-send`(libnotify)、`xdg-open`
+- (配布バイナリの場合)なし。自己完結です
+- (ソースからframework-dependentで動かす場合) .NET 10 ランタイム
+- `notify-send`(libnotify)、通知デーモン(mako等)、`xdg-open`
 
 ## ビルド
 
@@ -39,10 +60,32 @@ configの主な項目(`config.example.json` 参照):
 |---|---|---|
 | `base_url` | manybotのURL | APIのベース |
 | `guild_id` | (必須) | キーを発行したサーバのID |
-| `poll_interval_secs` | 45 | ポーリング間隔(推奨30〜60) |
+| `poll_interval_secs` | 45 | ポーリング間隔(10〜3600に丸め) |
 | `ignore_bots` | true | Bot投稿を通知しない |
 | `storm_threshold` | 5 | 1ポールでこの数を超えたら1通に束ねる |
+| `notify_timeout_ms` | 0 | 通知の寿命(ミリ秒)。0はmako側の既定に従う(通常は消えない)。例: 10000で10秒 |
 | `state_path` | `~/.local/state/...` | カーソルと履歴の保存先 |
+
+## 設定の変更(CLI)
+
+config.jsonを手で編集せずに、型検証付きで読み書きできます。未知のキーや型違いは拒否され、値は既知の範囲に丸められます:
+
+```console
+$ notification_client config list
+$ notification_client config get poll_interval_secs
+$ notification_client config set poll_interval_secs 60
+$ notification_client config set ignore_bots false
+$ notification_client config set notify_timeout_ms 10000
+```
+
+`--config PATH` はconfigサブコマンドにも使えます(任意のファイルを対象に):
+
+```console
+$ notification_client --config ~/.config/notification_client/config.json config list
+$ notification_client config --config ~/.config/notification_client/config.json list
+```
+
+保存はtmp+renameの原子書き込みです。daemonは次のポールで変更を拾います(再起動不要)。
 
 ## 動作確認
 
@@ -85,9 +128,9 @@ $ dotnet publish -c Release --self-contained -r linux-x64 \
 $ install -Dm755 dist/notification_client ~/.local/bin/notification_client
 ```
 
-- `v*` のタグをpushするとGitHub Actionsが linux-x64 と linux-arm64 をビルドし、Releaseに `notification_client-{rid}.tar.gz` を添付します
+- `v*` のタグをpushするとGitHub Actionsが linux-x64 と linux-arm64 をビルドし、Releaseに `notification_client-{rid}.tar.gz`(バイナリ・config雛形・service・install.sh・README同梱)を添付します
 - JSONはソースジェネレータ(`SourceGenContext.cs`)経由にしてあり、トリムしても契約型は生きます
-- **注意1**: glibc系Linux向け。Alpine等のmusl系は `-r linux-musl-x64` で別ビルド
+- **注意1**: glibc系Linux向け。Alpine等のmusl系は `-r linux-musl-x64` で別ビルド(install.shはmuslを検知して拒否します)
 - **注意2**: NixOSは標準の `ld.so` 経路が無いため、foreignバイナリはnix-ldが無いと起動しません。NixOS自身へはframework-dependent側を使ってください
 - `IncludeNativeLibrariesForSelfExtract` のため、初回起動時にネイティブライブラリを一時ディレクトリへ自己展開します
 
@@ -96,8 +139,10 @@ $ install -Dm755 dist/notification_client ~/.local/bin/notification_client
 ```ini
 [app-name="manybot-notify"]
 border-color=#5865F2
-default-timeout=10000
+default-timeout=0
 ```
+
+`default-timeout=0` は通知がクリックされるまで消えない指定です。秒数で消したい場合はミリ秒で(例: 10秒なら `10000`)。daemon側で `notify_timeout_ms` を設定すれば `-t` で個別に寿命を渡せます(mako側設定より優先)。
 
 ## 仕様メモ
 
@@ -113,3 +158,4 @@ default-timeout=10000
 - `The application to execute does not exist: ...dll` … apphostだけを単独で置いた状態。publish成果物(dll・deps.json・runtimeconfig.json)は必ずapphostと同じディレクトリに置く
 - `You must install .NET to run this application` … apphostがランタイムを見つけられない。`DOTNET_ROOT`をSDKのある場所(ユニットでは`%h/.dotnet`)に設定する
 - `Request headers must contain only ASCII characters` … キーファイルに本物のキー(`mbk_`で始まるASCII文字列)が入っていない
+- 通知が出ない・`notify-send failed: ... No such file or directory` … libnotify未導入。`install.sh` がディストロ別の導入コマンドを表示します

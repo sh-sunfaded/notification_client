@@ -11,6 +11,21 @@ public static class Program
         bool dryRun = false, once = false;
         int? history = null;
 
+        // `config` subcommand: typed editor for config.json. It may appear anywhere
+        // among the arguments; a --config PATH pair (anywhere) retargets the file.
+        int cfgCmd = Array.IndexOf(args, "config");
+        if (cfgCmd >= 0)
+        {
+            var rest = new List<string>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (i == cfgCmd) continue;
+                if (args[i] == "--config" && i + 1 < args.Length) { configPath = args[++i]; }
+                else rest.Add(args[i]);
+            }
+            return ConfigCli.Run(rest.ToArray(), configPath);
+        }
+
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -26,12 +41,14 @@ public static class Program
 
                         Usage:
                           notification_client [--config PATH] [--dry-run] [--once] [--history [N]]
+                          notification_client config get <key> | config set <key> <value> | config list
 
                         Options:
                           --config PATH   config file (default: ~/.config/notification_client/config.json)
                           --dry-run       print notifications to stdout instead of calling notify-send
                           --once          poll a single time, then exit
                           --history [N]   print the last N entries from the local history, then exit (default 20)
+                          config          view or edit the config file (see: notification_client config --help)
 
                         Environment:
                           NOTIFICATION_CLIENT_API_KEY    the mbk_... API key (value)
