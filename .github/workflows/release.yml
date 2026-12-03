@@ -36,7 +36,7 @@ jobs:
       - name: Package
         run: |
           mkdir -p pkg
-          mv dist/notification_client pkg/notification_client-${{ matrix.rid }}
+          install -Dm755 dist/notification_client pkg/notification_client
           install -Dm644 config.example.json pkg/config.example.json
           install -Dm644 notification-client.service pkg/notification-client.service
           install -Dm644 README.md pkg/README.md
