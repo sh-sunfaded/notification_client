@@ -15,7 +15,9 @@ Discord通知API(manybot)をポーリングして、makoにデスクトップ通
 
 ```console
 $ dotnet publish -c Release -o out
-$ install -Dm755 out/notification_client ~/.local/bin/notification_client
+$ # publish成果物はapphost単体ではなく、ディレクトリごと設置する(apphostはdllと同DIR必須)
+$ mkdir -p ~/.local/opt/notification_client
+$ cp -r out/. ~/.local/opt/notification_client/
 ```
 
 ## 設定
@@ -25,7 +27,7 @@ $ mkdir -p ~/.config/notification_client
 $ cp config.example.json ~/.config/notification_client/config.json
 $ # config.json の guild_id 等を編集
 
-$ # APIキー(1行、mbk_...)はファイルに保存して権限を絞る
+$ # APIキー(1行、mbk_...のASCII文字列)はファイルに保存して権限を絞る
 $ echo "mbk_YOUR_KEY" > ~/.config/notification_client/manybot_key.secret
 $ chmod 700 ~/.config/notification_client
 $ chmod 600 ~/.config/notification_client/manybot_key.secret
@@ -63,10 +65,10 @@ $ notification_client --history 20   # 受け取った通知の履歴を見る
 $ cp notification-client.service ~/.config/systemd/user/
 $ systemctl --user daemon-reload
 $ systemctl --user enable --now notification-client
-$ journalctl --user -u notification_client -f
+$ journalctl --user -u notification-client -f
 ```
 
-ユニットは `LoadCredential` でキーファイルを渡し、`notify-send` / `xdg-open` にはPATHが通っている必要があります(NixOSなら `Environment=PATH=/run/current-system/sw/bin` 等)。
+ユニットは `LoadCredential` でキーファイルを渡し、`DOTNET_ROOT` を ~/.dotnet に設定済み。`notify-send` / `xdg-open` にはPATHが通っている必要があります(NixOSなら `Environment=PATH=/run/current-system/sw/bin` 等)。
 
 ## mako側の設定例
 
@@ -84,3 +86,9 @@ default-timeout=10000
 - 一時的なエラーは指数バックオフ(30秒から最大10分)
 - キーは環境変数 `NOTIFICATION_CLIENT_API_KEY`(値)または `NOTIFICATION_CLIENT_KEY_FILE`(ファイルパス)からのみ読む。**ログ・設定・状態ファイルに絶対に書かないこと**
 - stateファイルには受信通知の本文が残るので、必要ならディレクトリ権限を700に
+
+## トラブルシューティング
+
+- `The application to execute does not exist: ...dll` … apphostだけを単独で置いた状態。publish成果物(dll・deps.json・runtimeconfig.json)は必ずapphostと同じディレクトリに置く
+- `You must install .NET to run this application` … apphostがランタイムを見つけられない。`DOTNET_ROOT`をSDKのある場所(ユニットでは`%h/.dotnet`)に設定する
+- `Request headers must contain only ASCII characters` … キーファイルに本物のキー(`mbk_`で始まるASCII文字列)が入っていない

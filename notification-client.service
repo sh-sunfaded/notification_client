@@ -19,8 +19,9 @@ Environment=NOTIFICATION_CLIENT_KEY_FILE=%d/manybot_key
 Environment=DOTNET_ROOT=%h/.dotnet
 Environment=PATH=%h/.dotnet:%h/.local/bin:/run/current-system/sw/bin
 
-# Adjust to where you installed the binary (dotnet publish output).
-ExecStart=%h/.local/bin/notification_client
+# The apphost requires the full publish output in the same directory
+# (apphost, .dll, .deps.json, .runtimeconfig.json). Do not copy the apphost alone.
+ExecStart=%h/.local/opt/notification_client/notification_client
 
 # Exit code 0 after a fatal key error is deliberate: do not restart-loop.
 Restart=on-failure
