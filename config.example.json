@@ -4,6 +4,7 @@
     {
       "type": "manybot",
       "name": "manybot-discord",
+      "app_name": "manybot-discord",
       "api_base": "https://manybot-xi.vercel.app/api/v1",
       "guild_id": "<GUILD_ID>",
       "poll_interval_sec": 45,
@@ -15,6 +16,7 @@
     {
       "type": "rss",
       "name": "youtube-main",
+      "app_name": "youtube-main",
       "feed_url": "https://www.youtube.com/feeds/videos.xml?channel_id=<CHANNEL_ID>",
       "poll_interval_sec": 900,
       "summary_enabled": true

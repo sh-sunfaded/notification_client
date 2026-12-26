@@ -16,6 +16,7 @@ import (
 type Source struct {
 	Type            string `json:"type"`
 	Name            string `json:"name"`
+	AppName         string `json:"app_name"`
 	APIBase         string `json:"api_base"`
 	GuildID         string `json:"guild_id"`
 	PollIntervalSec int    `json:"poll_interval_sec"`
