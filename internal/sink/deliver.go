@@ -17,8 +17,8 @@ type NotifySend struct {
 	Run       CommandRunner
 }
 
-// Deliver sends the notification with notify-send. The URL, when present,
-// is appended to the body separated by a space.
+// Deliver sends the notification with notify-send. The URL is not appended
+// to the body; command and webhook sinks can use it separately.
 func (s *NotifySend) Deliver(n Notification) error {
 	args := []string{}
 	if s.AppName != "" {
@@ -27,11 +27,7 @@ func (s *NotifySend) Deliver(n Notification) error {
 	if s.TimeoutMS > 0 {
 		args = append(args, "-t", strconv.Itoa(s.TimeoutMS))
 	}
-	body := n.Body
-	if n.URL != "" {
-		body = body + " " + n.URL
-	}
-	args = append(args, n.Title, body)
+	args = append(args, n.Title, n.Body)
 	return s.Run("notify-send", args...)
 }
 

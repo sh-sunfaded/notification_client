@@ -39,7 +39,7 @@ func TestNotifySendArgs(t *testing.T) {
 	if gotName != "notify-send" {
 		t.Errorf("name = %q", gotName)
 	}
-	want := []string{"-a", "manybot-discord", "-t", "25000", "hello", "world https://example.com/jump"}
+	want := []string{"-a", "manybot-discord", "-t", "25000", "hello", "world"}
 	if !reflect.DeepEqual(gotArgs, want) {
 		t.Errorf("args = %v, want %v", gotArgs, want)
 	}
