@@ -14,15 +14,8 @@ type State struct {
 
 // LoadState reads the state file. A missing file yields the zero state.
 func LoadState(path string) (State, error) {
-	data, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return State{}, nil
-	}
-	if err != nil {
-		return State{}, err
-	}
 	var s State
-	if err := json.Unmarshal(data, &s); err != nil {
+	if err := LoadStateInto(path, &s); err != nil {
 		return State{}, err
 	}
 	return s, nil
@@ -30,7 +23,25 @@ func LoadState(path string) (State, error) {
 
 // SaveState writes the state atomically (tmp file + rename).
 func SaveState(path string, s State) error {
-	data, err := json.Marshal(s)
+	return SaveStateAtomic(path, s)
+}
+
+// LoadStateInto decodes a JSON state file into out.
+// A missing file leaves out unchanged.
+func LoadStateInto(path string, out any) error {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(data, out)
+}
+
+// SaveStateAtomic writes v as JSON atomically (tmp file + rename).
+func SaveStateAtomic(path string, v any) error {
+	data, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
