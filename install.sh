@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# notification_client installer - self-contained build, aimed at tiling-WM + mako users.
+# notification_client installer - static Go build, aimed at tiling-WM + mako users.
 #
 # Usage:
 #   ./install.sh [tarball-or-extracted-dir] [--prefix DIR] [--no-systemd]
@@ -46,10 +46,6 @@ case "$ARCH" in
   *) die "unsupported architecture: $ARCH (this build ships linux-x64 and linux-arm64)" ;;
 esac
 
-if ldd --version 2>&1 | grep -qi musl; then
-  die "musl-based libc detected (Alpine etc.). These builds are glibc-linked; ask the maintainer for a linux-musl-x64 build."
-fi
-
 # ---------- locate the package ----------
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WORK=""
@@ -85,7 +81,7 @@ BIN="$WORK/notification_client"
 DEST="$PREFIX/opt/notification_client"
 mkdir -p "$DEST"
 install -m 0755 "$BIN" "$DEST/notification_client"
-say "installed: $DEST/notification_client ($RID, self-contained, no .NET runtime needed)"
+say "installed: $DEST/notification_client ($RID, static Go binary, no runtime needed)"
 
 # ---------- config ----------
 CONF_DIR="$HOME/.config/notification_client"
@@ -95,7 +91,7 @@ if [ -f "$CONF_DIR/config.json" ]; then
   say "config exists: $CONF_DIR/config.json (kept untouched)"
 elif [ -f "$WORK/config.example.json" ]; then
   install -m 600 "$WORK/config.example.json" "$CONF_DIR/config.json"
-  say "created: $CONF_DIR/config.json (edit guild_id, or use: $DEST/notification_client config set)"
+  say "created: $CONF_DIR/config.json (edit guild_id, api keys and sinks directly)"
 fi
 
 # ---------- systemd user unit ----------
@@ -119,7 +115,7 @@ if ! command -v notify-send >/dev/null 2>&1; then
   if command -v apt >/dev/null 2>&1; then          echo "    sudo apt install libnotify-bin"
   elif command -v pacman >/dev/null 2>&1; then     echo "    sudo pacman -S libnotify"
   elif command -v dnf >/dev/null 2>&1; then       echo "    sudo dnf install libnotify"
-  elif command -v zypper >/dev/null 2>&1; then     echo "    sudo zypper install libnotify"
+  elif command -v zypper >/dev/null 2>&1; then    echo "    sudo zypper install libnotify"
   elif command -v xbps-install >/dev/null 2>&1; then echo "  sudo xbps-install libnotify"
   elif command -v nix-env >/dev/null 2>&1; then    echo "    nix-env -iA nixos.libnotify  (or add libnotify to your NixOS configuration)"
   else                                             echo "    (install libnotify / libnotify-bin)"
@@ -140,7 +136,7 @@ fi
 cat <<'MAKOEOF'
 
 mako criteria example (printed only - your mako config is never touched):
-  [app-name="manybot-notify"]
+  [app-name="manybot-discord"]   # match your source app_name
   border-color=#5865F2
   default-timeout=0     # 0 = stay until clicked; use 10000 for 10 seconds
 
@@ -154,12 +150,11 @@ Done. Next steps:
        printf '%s' 'mbk_YOUR_KEY' > $CONF_DIR/manybot_key.secret
        chmod 600 $CONF_DIR/manybot_key.secret
 
-  2) set the guild to watch (and tune anything else):
-       $DEST/notification_client config set guild_id YOUR_GUILD_ID
-       $DEST/notification_client config list
+  2) edit $CONF_DIR/config.json:
+       guild_id / feed_url (channel_id) / poll_interval_sec / sinks
 
-  3) test one poll without sending notifications:
-       NOTIFICATION_CLIENT_KEY_FILE=$CONF_DIR/manybot_key.secret $DEST/notification_client --once --dry-run
+  3) test one poll (first run is baseline: no notifications are sent):
+       $DEST/notification_client --once
 
   4) enable the service:
        systemctl --user enable --now notification-client.service
