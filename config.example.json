@@ -1,12 +1,28 @@
 {
-  "base_url": "https://manybot-xi.vercel.app",
-  "guild_id": "1569659209166102559",
-  "poll_interval_secs": 45,
-  "limit": 50,
-  "state_path": "~/.local/state/notification_client/state.json",
-  "history_size": 100,
-  "ignore_bots": true,
-  "storm_threshold": 5,
-  "app_name": "manybot-notify",
-  "notify_timeout_ms": 0
+  "state_file": "~/.config/notification_client/state.json",
+  "sources": [
+    {
+      "type": "manybot",
+      "name": "manybot-discord",
+      "api_base": "https://manybot-xi.vercel.app/api/v1",
+      "guild_id": "<GUILD_ID>",
+      "poll_interval_sec": 45,
+      "api_key_env": "NOTIFICATION_CLIENT_API_KEY",
+      "api_key_file": "~/.config/notification_client/manybot_key.secret",
+      "ignore_bots": true,
+      "storm_threshold": 5
+    },
+    {
+      "type": "rss",
+      "name": "youtube-main",
+      "feed_url": "https://www.youtube.com/feeds/videos.xml?channel_id=<CHANNEL_ID>",
+      "poll_interval_sec": 900,
+      "summary_enabled": true
+    }
+  ],
+  "sinks": [
+    { "type": "notify-send", "name": "mako", "app_name_from_source": true, "timeout_ms": 0 },
+    { "type": "command", "name": "custom", "exec": ["/path/to/script", "{title}", "{url}"] },
+    { "type": "webhook", "name": "chat", "url": "https://example.com/hook", "method": "POST" }
+  ]
 }
