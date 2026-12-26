@@ -201,10 +201,10 @@ func NewSourceRunner(cfg config.Source, store *StateStore) (SourceRunner, error)
 // Daemon polls all sources and fans each notification out to every sink
 // configured for the notifying source.
 type Daemon struct {
-	runners []SourceRunner
-	deliver map[string][]sink.Delayer
-	logger  *log.Logger
-	once    bool
+	runners   []SourceRunner
+	delayers  map[string][]sink.Delayer
+	logger    *log.Logger
+	once      bool
 }
 
 // New builds a Daemon from the validated configuration.
@@ -219,9 +219,9 @@ func New(cfg *config.Config, logger *log.Logger, once bool) (*Daemon, error) {
 		logger = log.New(os.Stderr, "", log.LstdFlags)
 	}
 	d := &Daemon{
-		deliver: map[string][]sink.Delayer{},
-		logger:  logger,
-		once:    once,
+		delayers: map[string][]sink.Delayer{},
+		logger:   logger,
+		once:     once,
 	}
 	for _, sc := range cfg.Sources {
 		r, err := NewSourceRunner(sc, store)
@@ -242,7 +242,7 @@ func New(cfg *config.Config, logger *log.Logger, once bool) (*Daemon, error) {
 			if err != nil {
 				return nil, err
 			}
-			d.deliver[r.Name()] = append(d.deliver[r.Name()], dlv)
+			d.delayers[r.Name()] = append(d.delayers[r.Name()], dlv)
 		}
 	}
 	return d, nil
@@ -330,7 +330,7 @@ func (d *Daemon) runSource(ctx context.Context, r SourceRunner, fatal chan<- err
 // deliver sends n to every sink of sourceName. A sink failure is logged
 // and does not stop the remaining sinks.
 func (d *Daemon) deliver(sourceName string, n sink.Notification) {
-	for _, dlv := range d.deliver[sourceName] {
+	for _, dlv := range d.delayers[sourceName] {
 		if err := dlv.Deliver(n); err != nil {
 			d.logger.Printf("sink delivery failed (source %s): %v", sourceName, err)
 		}

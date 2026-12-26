@@ -38,12 +38,12 @@ func (r *recordingDelayer) Deliver(n sink.Notification) error {
 	return r.err
 }
 
-func newTestDaemon(runners []SourceRunner, deliver map[string][]sink.Delayer, once bool) *Daemon {
+func newTestDaemon(runners []SourceRunner, deliverers map[string][]sink.Delayer, once bool) *Daemon {
 	return &Daemon{
-		runners: runners,
-		deliver: deliver,
-		logger:  log.New(io.Discard, "", 0),
-		once:    once,
+		runners:  runners,
+		delayers: deliverers,
+		logger:   log.New(io.Discard, "", 0),
+		once:     once,
 	}
 }
 
