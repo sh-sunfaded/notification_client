@@ -29,7 +29,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "config error:", err)
 		os.Exit(1)
 	}
-	fmt.Printf("notification_client v%s (M1 skeleton): %d source(s), %d sink(s), state_file=%s
-",
+	fmt.Printf("notification_client v%s (M1 skeleton): %d source(s), %d sink(s), state_file=%s",
 		Version, len(cfg.Sources), len(cfg.Sinks), cfg.StateFile)
+	fmt.Println()
 }
