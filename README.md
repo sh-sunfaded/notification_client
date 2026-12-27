@@ -1,12 +1,8 @@
 # notification_client
 
-Discordの新着やRSSを定期的に確認し、Linuxのデスクトップ通知で知らせる常駐プログラムです。Go製の単一バイナリで、ランタイムは要りません。
+Discordの新着や`RSS`を定期的に確認し、Linuxのデスクトップ通知で知らせる常駐プログラムです。Go製の単一バイナリで、ランタイムは要りません。
 
-| 通知元 | 通知先 |
-| --- | --- |
-| Discord([manybot](https://manybot-xi.vercel.app) のAPI経由) | デスクトップ通知(`notify-send`) |
-| RSS(YouTubeチャンネルなど) | 任意のコマンド |
-| | Webhook |
+通知元はDiscord([manybot](https://manybot-xi.vercel.app)のAPI経由)と`RSS`(YouTubeチャンネルなど)です。通知先は、デスクトップ通知(`notify-send`)、任意のコマンド、Webhookから選べます。
 
 ## 必要なもの
 
@@ -24,11 +20,11 @@ CGO_ENABLED=0 go build -o notification_client .
 bash install.sh
 ```
 
-`~/.local/opt/notification_client/` にバイナリを置き、設定ファイルのひな形とsystemdのユーザーサービスを用意します。既存の設定ファイルは上書きしません。
+`~/.local/opt/notification_client/` にバイナリを置き、設定ファイルのひな形と`systemd`のユーザーサービスを用意します。既存の設定ファイルは上書きしません。
 
 ## 設定
 
-`~/.config/notification_client/config.json` を編集します。使わない通知元と通知先は消してください。RSSをデスクトップに通知するだけなら、これで足ります。
+`~/.config/notification_client/config.json` を編集します。使わない通知元と通知先は消してください。`RSS`をデスクトップに通知するだけなら、これで足ります。
 
 ```json
 {
